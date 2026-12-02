@@ -13,18 +13,17 @@ Put it after the step that runs your agent, in the same job:
 ```yaml
 name: agent
 
-on:
-  issue_comment:
-    types: [created]
+on: workflow_dispatch
 
 jobs:
   agent:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      security-events: write   # only needed for upload-sarif
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Your agent step goes here, for example anthropics/claude-code-action
       # or a plain `codex exec` / `gemini -p` run.
@@ -33,7 +32,6 @@ jobs:
         if: always()           # also check runs where the agent step failed
         with:
           fail-on: high
-          upload-sarif: true
 ```
 
 A job summary looks like this:
