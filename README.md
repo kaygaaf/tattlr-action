@@ -4,7 +4,7 @@ Runs [tattlr](https://github.com/kaygaaf/tattlr) in a GitHub Actions job and tel
 
 If a workflow runs Claude Code, Codex, Gemini CLI, OpenClaw or Cursor's agent, those tools leave session logs in the runner's home folder. This action reads them after the agent is done and flags things like reading secrets, `curl | sh`, force pushes, sending env vars to a webhook, or editing its own config. You get the rap sheet in the job summary, a SARIF file for code scanning, and a failed step if you want one.
 
-Nothing is uploaded anywhere unless you turn on `upload-sarif`, and then only to your own repo's code scanning.
+The scan output goes into the GitHub Actions log and, by default, the job summary. `summary: false` turns off the summary, but the log still includes scan output. The SARIF file stays on the runner unless you set `upload-sarif: true`, which sends it to your repo's code scanning.
 
 ## Usage
 
