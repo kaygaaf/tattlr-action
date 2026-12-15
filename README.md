@@ -64,6 +64,8 @@ followed by the top offenses and the worst moments with the exact commands, secr
 
 ## Outputs
 
+On `main`, a scan that hits `fail-on` still sets the outputs below and runs the summary and SARIF upload steps you enabled. The action then fails. With `@v1`, the scan stops before it sets those scan outputs.
+
 | Output | What it is |
 |---|---|
 | `findings` | Number of findings. |

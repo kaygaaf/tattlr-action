@@ -46,9 +46,17 @@ jobs:
           fail-on: critical
           summary: "false"
 
-      - name: fail-on fails the step
+      - name: fail-on reports findings before failing the step
         shell: bash
-        run: test "${{ steps.gate.outcome }}" = failure
+        env:
+          FINDINGS: ${{ steps.gate.outputs.findings }}
+          CODE: ${{ steps.gate.outputs.exit-code }}
+          SARIF: ${{ steps.gate.outputs.sarif-file }}
+        run: |
+          test "${{ steps.gate.outcome }}" = failure
+          test "$CODE" = 1
+          test "$FINDINGS" -gt 0
+          test -s "$SARIF"
 
       - id: empty
         uses: ./

@@ -154,8 +154,9 @@ runs:
 
         fail=()
         [ -n "$IN_FAIL_ON" ] && fail=(--fail-on "$IN_FAIL_ON")
-        FORCE_COLOR=1 tattlr "${args[@]}" --format "$IN_FORMAT" ${fail[@]+"${fail[@]}"}
-        code=$?
+        # Capture the threshold exit before Bash's -e skips the reports.
+        code=0
+        FORCE_COLOR=1 tattlr "${args[@]}" --format "$IN_FORMAT" ${fail[@]+"${fail[@]}"} || code=$?
         if [ "$code" -ne 0 ] && { [ "$code" -ne 1 ] || [ -z "$IN_FAIL_ON" ]; }; then
           echo "::error::tattlr exited with $code"; exit "$code"
         fi
@@ -180,5 +181,5 @@ runs:
         IN_FAIL_ON: ${{ inputs.fail-on }}
         FINDINGS: ${{ steps.scan.outputs.findings }}
       run: |
-        echo "::error title=tattlr::an agent did something rated $IN_FAIL_ON or worse ($FINDINGS findings in total). The rap sheet is in the log and the job summary."
+        echo "::error title=tattlr::an agent did something rated $IN_FAIL_ON or worse ($FINDINGS findings in total). See the scan log."
         exit 1
