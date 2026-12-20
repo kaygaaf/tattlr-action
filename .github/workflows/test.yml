@@ -11,6 +11,45 @@ permissions:
   contents: read
 
 jobs:
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: clean
+        uses: ./
+        with:
+          version: v0.4.0
+          workflows: true
+          fail-on: high
+      - run: test "${{ steps.clean.outputs.findings }}" = 0
+
+      - id: risky
+        uses: ./
+        continue-on-error: true
+        with:
+          version: v0.4.0
+          workflows: true
+          path: test/risky
+          fail-on: critical
+      - name: flag the issue title in the prompt without running the agent
+        env:
+          SARIF: ${{ steps.risky.outputs.sarif-file }}
+        run: |
+          test "${{ steps.risky.outcome }}" = failure
+          test "${{ steps.risky.outputs.exit-code }}" = 1
+          test "${{ steps.risky.outputs.findings }}" -gt 0
+          grep -q 'workflow-untrusted-prompt' "$SARIF"
+
+      - id: old
+        uses: ./
+        continue-on-error: true
+        with:
+          version: v0.3.0
+          workflows: true
+      - run: test "${{ steps.old.outcome }}" = failure
+
   scan:
     strategy:
       fail-fast: false

@@ -46,12 +46,38 @@ A job summary looks like this:
 
 followed by the top offenses and the worst moments with the exact commands, secrets masked.
 
+## Check workflows before an agent runs
+
+`workflows: true` reads the YAML in `.github/workflows` without running an agent or opening session logs. For example, it flags an issue labeler that passes anyone's issue title straight into a prompt. This mode is on `main`, not `@v1`.
+
+```yaml
+name: Check agent workflows
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: kaygaaf/tattlr-action@d58633cbe808e1e9b9cce2c43cbd6aaff4ad8787
+        with:
+          workflows: true
+          version: v0.4.0
+          fail-on: high
+```
+
+`since`, `agent` and `project` only filter session logs. To check a checkout in a subdirectory, set `path` to that directory.
+
 ## Inputs
 
 | Input | Default | What it does |
 |---|---|---|
 | `version` | `latest` | tattlr version to install, like `0.2.0`. Needs 0.2.0 or newer. |
-| `path` | runner home | Home folder to look for agent logs in. |
+| `workflows` | `false` | Check workflow files instead of session logs. Requires tattlr 0.4.0 or newer. |
+| `path` | runner home or `.` | Agent home for session scans, repository root for workflow checks. |
 | `since` | | Only activity after this: `2h`, `1d`, `2026-10-01`. |
 | `agent` | | Only these agents, comma separated: `claude`, `codex`, `gemini`, `openclaw`, `cursor`. |
 | `project` | | Only sessions whose project path contains this. |
@@ -79,7 +105,7 @@ It downloads the release archive for the runner's OS and CPU from [the tattlr re
 
 ## Notes
 
-- The agent has to run in the same job, since each job gets a fresh runner.
+- For session scans, run the agent in the same job, since each job gets a fresh runner.
 - Findings for files inside your checkout link to that file in code scanning. Everything else (a read of `~/.aws/credentials`, say) points at the agent's session log.
 - On your own machine you can do a lot more with tattlr, like block these calls live. See the [tattlr README](https://github.com/kaygaaf/tattlr).
 
