@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: kaygaaf/tattlr-action@main
+      - uses: kaygaaf/tattlr-action@d58633cbe808e1e9b9cce2c43cbd6aaff4ad8787
         with:
           workflows: true
           version: v0.4.0
