@@ -1,0 +1,10 @@
+name: Label issues
+on: issues
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: openai/codex-action@main
+        with:
+          allow-users: "*"
+          prompt: "Suggest a label for ${{ github.event.issue.title }}"

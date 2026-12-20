@@ -9,8 +9,11 @@ inputs:
   version:
     description: tattlr version to install, like 0.2.0. "latest" picks the newest release. Needs 0.2.0 or newer.
     default: latest
+  workflows:
+    description: Check .github/workflows instead of agent logs. Requires tattlr 0.4.0 or newer.
+    default: "false"
   path:
-    description: Home folder to look for agent logs in. Defaults to the runner's home, which is where agents write their sessions.
+    description: Agent home folder (default runner home) or repository root in workflow mode (default current directory).
     default: ""
   since:
     description: Only look at activity after this, like 2h, 1d or 2026-10-01.
@@ -128,6 +131,7 @@ runs:
     - id: scan
       shell: bash
       env:
+        IN_WORKFLOWS: ${{ inputs.workflows }}
         IN_PATH: ${{ inputs.path }}
         IN_SINCE: ${{ inputs.since }}
         IN_AGENT: ${{ inputs.agent }}
@@ -138,16 +142,23 @@ runs:
         IN_SARIF: ${{ inputs.sarif-file }}
       run: |
         set -uo pipefail
-        args=(scan)
-        home="${IN_PATH:-$HOME}"
-        if command -v cygpath >/dev/null; then home=$(cygpath -w "$home"); fi
-        args+=(--home "$home")
-        [ -n "$IN_SINCE" ] && args+=(--since "$IN_SINCE")
-        [ -n "$IN_AGENT" ] && args+=(--agent "$IN_AGENT")
-        [ -n "$IN_PROJECT" ] && args+=(--project "$IN_PROJECT")
+        if [ "$IN_WORKFLOWS" = true ]; then
+          if ! tattlr workflows --help >/dev/null 2>&1; then
+            echo "::error::workflows requires tattlr 0.4.0 or newer"; exit 1
+          fi
+          scan() { tattlr workflows "$@" -- "${IN_PATH:-.}"; }
+        else
+          home="${IN_PATH:-$HOME}"
+          if command -v cygpath >/dev/null; then home=$(cygpath -w "$home"); fi
+          args=(scan --home "$home")
+          [ -n "$IN_SINCE" ] && args+=(--since "$IN_SINCE")
+          [ -n "$IN_AGENT" ] && args+=(--agent "$IN_AGENT")
+          [ -n "$IN_PROJECT" ] && args+=(--project "$IN_PROJECT")
+          scan() { tattlr "${args[@]}" "$@"; }
+        fi
         sarif="${IN_SARIF:-$RUNNER_TEMP/tattlr.sarif}"
 
-        if ! tattlr "${args[@]}" --format sarif > "$sarif"; then
+        if ! scan --format sarif > "$sarif"; then
           echo "::error::tattlr scan failed, see above"; exit 1
         fi
         findings=$(grep -c '"ruleId"' "$sarif" || true)
@@ -156,12 +167,12 @@ runs:
         [ -n "$IN_FAIL_ON" ] && fail=(--fail-on "$IN_FAIL_ON")
         # Capture the threshold exit before Bash's -e skips the reports.
         code=0
-        FORCE_COLOR=1 tattlr "${args[@]}" --format "$IN_FORMAT" ${fail[@]+"${fail[@]}"} || code=$?
+        FORCE_COLOR=1 scan --format "$IN_FORMAT" ${fail[@]+"${fail[@]}"} || code=$?
         if [ "$code" -ne 0 ] && { [ "$code" -ne 1 ] || [ -z "$IN_FAIL_ON" ]; }; then
           echo "::error::tattlr exited with $code"; exit "$code"
         fi
         if [ "$IN_SUMMARY" = true ]; then
-          tattlr "${args[@]}" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          scan --format markdown >> "$GITHUB_STEP_SUMMARY"
         fi
         {
           echo "findings=$findings"
@@ -181,5 +192,5 @@ runs:
         IN_FAIL_ON: ${{ inputs.fail-on }}
         FINDINGS: ${{ steps.scan.outputs.findings }}
       run: |
-        echo "::error title=tattlr::an agent did something rated $IN_FAIL_ON or worse ($FINDINGS findings in total). See the scan log."
+        echo "::error title=tattlr::found a risk rated $IN_FAIL_ON or worse ($FINDINGS findings in total). See the scan log."
         exit 1
