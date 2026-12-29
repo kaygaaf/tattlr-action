@@ -104,6 +104,13 @@ jobs:
           fail-on: low
           summary: "false"
 
-      - name: no logs is not an error
+      - name: an empty scan keeps the previous report intact
         shell: bash
-        run: test "${{ steps.empty.outputs.findings }}" = 0
+        env:
+          PREVIOUS: ${{ steps.gate.outputs.sarif-file }}
+          EMPTY: ${{ steps.empty.outputs.sarif-file }}
+        run: |
+          test "${{ steps.empty.outputs.findings }}" = 0
+          test "$PREVIOUS" != "$EMPTY"
+          grep -q '"ruleId"' "$PREVIOUS"
+          test -s "$EMPTY"

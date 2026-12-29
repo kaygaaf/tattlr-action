@@ -34,7 +34,7 @@ inputs:
     description: Add the rap sheet to the job summary.
     default: "true"
   sarif-file:
-    description: Where to write the SARIF report. Defaults to tattlr.sarif in the runner temp folder.
+    description: Where to write the SARIF report. Each scan gets its own temp directory by default.
     default: ""
   upload-sarif:
     description: Upload the SARIF report to GitHub code scanning. The job needs "security-events write" permission.
@@ -156,7 +156,12 @@ runs:
           [ -n "$IN_PROJECT" ] && args+=(--project "$IN_PROJECT")
           scan() { tattlr "${args[@]}" "$@"; }
         fi
-        sarif="${IN_SARIF:-$RUNNER_TEMP/tattlr.sarif}"
+        sarif="$IN_SARIF"
+        if [ -z "$sarif" ]; then
+          report_dir=$(mktemp -d "$RUNNER_TEMP/tattlr-report.XXXXXXXX") || exit 1
+          sarif="$report_dir/tattlr.sarif"
+          if command -v cygpath >/dev/null; then sarif=$(cygpath -w "$sarif"); fi
+        fi
 
         if ! scan --format sarif > "$sarif"; then
           echo "::error::tattlr scan failed, see above"; exit 1

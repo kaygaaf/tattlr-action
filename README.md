@@ -84,11 +84,13 @@ jobs:
 | `fail-on` | | Fail the step at this severity or worse: `low`, `medium`, `high`, `critical`. Empty never fails. |
 | `format` | `text` | What goes to the job log: `text`, `json`, `sarif` or `markdown`. |
 | `summary` | `true` | Write the rap sheet to the job summary. |
-| `sarif-file` | `$RUNNER_TEMP/tattlr.sarif` | Where the SARIF report goes. |
+| `sarif-file` | `tattlr.sarif` in a new directory under `$RUNNER_TEMP` on `main` | Set a path to choose where the report goes. |
 | `upload-sarif` | `false` | Send the SARIF report to code scanning. Needs `security-events: write`. |
 | `category` | `tattlr` | Code scanning category, for repos with more than one tattlr run. |
 
 ## Outputs
+
+If you run two scans in one job, use each step's `sarif-file` output to read its report, for example `${{ steps.first.outputs.sarif-file }}` for a step with `id: first`. On `@v1` both scans write to `$RUNNER_TEMP/tattlr.sarif` by default, so set a different `sarif-file` for each scan to keep both reports.
 
 On `main`, a scan that hits `fail-on` still sets the outputs below and runs the summary and SARIF upload steps you enabled. The action then fails. With `@v1`, the scan stops before it sets those scan outputs.
 
