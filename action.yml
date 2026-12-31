@@ -142,7 +142,12 @@ runs:
         IN_SARIF: ${{ inputs.sarif-file }}
       run: |
         set -uo pipefail
-        if [ "$IN_WORKFLOWS" = true ]; then
+        case "$IN_WORKFLOWS" in
+          [Tt][Rr][Uu][Ee]) workflows=true ;;
+          [Ff][Aa][Ll][Ss][Ee]) workflows=false ;;
+          *) echo "::error::workflows must be true or false"; exit 1 ;;
+        esac
+        if [ "$workflows" = true ]; then
           if ! tattlr workflows --help >/dev/null 2>&1; then
             echo "::error::workflows requires tattlr 0.4.0 or newer"; exit 1
           fi

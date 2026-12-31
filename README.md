@@ -69,6 +69,8 @@ jobs:
           fail-on: high
 ```
 
+On `main`, `workflows` accepts `true` and `false` in any letter case. Other values stop the action before it reads any logs. For the pinned example above, use lowercase `true`.
+
 `since`, `agent` and `project` only filter session logs. To check a checkout in a subdirectory, set `path` to that directory.
 
 ## Inputs

@@ -30,7 +30,7 @@ jobs:
         continue-on-error: true
         with:
           version: v0.4.0
-          workflows: true
+          workflows: "True"
           path: test/risky
           fail-on: critical
       - name: flag the issue title in the prompt without running the agent
@@ -41,6 +41,18 @@ jobs:
           test "${{ steps.risky.outputs.exit-code }}" = 1
           test "${{ steps.risky.outputs.findings }}" -gt 0
           grep -q 'workflow-untrusted-prompt' "$SARIF"
+
+      - id: invalid
+        uses: ./
+        continue-on-error: true
+        with:
+          version: v0.4.0
+          workflows: "tru"
+          path: test/risky
+      - name: reject a typo instead of scanning session logs
+        run: |
+          test "${{ steps.invalid.outcome }}" = failure
+          test -z "${{ steps.invalid.outputs.sarif-file }}"
 
       - id: old
         uses: ./
